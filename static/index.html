@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proposal Generator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #0f0f1a;
+            --surface: #1a1a2e;
+            --surface2: #16213e;
+            --accent: #0f3460;
+            --accent-bright: #4e8cff;
+            --accent-glow: rgba(78, 140, 255, 0.15);
+            --text: #e0e0e0;
+            --text-dim: #8892a4;
+            --border: #2a2a4a;
+            --success: #00d97e;
+            --error: #ff4d6a;
+            --warning: #ffb84d;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* --- NAV --- */
+        .navbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+
+        .navbar h1 {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-bright), #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+        }
+
+        .nav-tab {
+            padding: 8px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            font-size: 14px;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+            font-weight: 500;
+        }
+
+        .nav-tab:hover { background: var(--accent-glow); color: var(--text); }
+        .nav-tab.active {
+            background: var(--accent);
+            color: white;
+        }
+
+        /* --- LAYOUT --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+
+        .page { display: none; }
+        .page.active { display: block; }
+
+        /* --- CARDS --- */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 28px;
+            margin-bottom: 24px;
+            transition: border-color 0.2s;
+        }
+
+        .card:hover { border-color: var(--accent-bright); }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--accent-bright);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title .icon {
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--accent-glow);
+            border-radius: 6px;
+            font-size: 12px;
+            padding: 14px;
+        }
+
+        /* --- FORM --- */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full-width { grid-column: 1 / -1; }
+
+        label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-dim);
+        }
+
+        input, select, textarea {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent-bright);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        textarea { resize: vertical; min-height: 80px; }
+
+        /* --- UPLOAD ZONE --- */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 48px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: var(--bg);
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent-bright);
+            background: var(--accent-glow);
+        }
+
+        .upload-zone .icon-large {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.6;
+        }
+
+        .upload-zone p { color: var(--text-dim); font-size: 14px; }
+        .upload-zone .filename {
+            color: var(--success);
+            font-weight: 600;
+            font-size: 15px;
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            padding: 10px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: inherit;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(78, 140, 255, 0.3);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--surface2);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover { border-color: var(--accent-bright); }
+
+        .btn-success {
+            background: linear-gradient(135deg, #059669, #00d97e);
+            color: white;
+        }
+
+        .btn-group { display: flex; gap: 12px; margin-top: 20px; }
+
+        /* --- STATUS --- */
+        .status-bar {
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            margin: 16px 0;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-bar.show { display: flex; }
+        .status-bar.info { background: var(--accent-glow); color: var(--accent-bright); }
+        .status-bar.success { background: rgba(0, 217, 126, 0.1); color: var(--success); }
+        .status-bar.error { background: rgba(255, 77, 106, 0.1); color: var(--error); }
+
+        /* --- TEMPLATE PREVIEW --- */
+        .section-preview {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .section-preview h4 {
+            font-size: 14px;
+            color: var(--accent-bright);
+            margin-bottom: 6px;
+        }
+
+        .section-preview .meta {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-bottom: 8px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .section-preview .meta span {
+            background: var(--surface2);
+            padding: 2px 8px;
+            border-radius: 4px;
+        }
+
+        .section-preview p {
+            font-size: 13px;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        /* --- JSON VIEWER --- */
+        .json-viewer {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 12px;
+            max-height: 400px;
+            overflow: auto;
+            white-space: pre-wrap;
+            color: var(--text-dim);
+            line-height: 1.6;
+        }
+
+        /* --- PROPOSAL OUTPUT --- */
+        .proposal-output {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            max-height: 600px;
+            overflow: auto;
+        }
+
+        .proposal-output h2 {
+            color: var(--accent-bright);
+            font-size: 20px;
+            margin-bottom: 24px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .proposal-output h3 {
+            color: var(--text);
+            font-size: 15px;
+            margin-top: 20px;
+            margin-bottom: 8px;
+        }
+
+        .proposal-output p {
+            color: var(--text-dim);
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 10px;
+        }
+
+        .proposal-output table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 12px;
+        }
+
+        .proposal-output th {
+            background: var(--accent);
+            color: white;
+            padding: 8px 12px;
+            text-align: left;
+        }
+
+        .proposal-output td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-dim);
+        }
+
+        .proposal-output tr:nth-child(even) td {
+            background: var(--surface);
+        }
+
+        /* --- SPINNER --- */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--accent-glow);
+            border-top-color: var(--accent-bright);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* --- STEPS INDICATOR --- */
+        .steps {
+            display: flex;
+            gap: 0;
+            margin-bottom: 32px;
+        }
+
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-dim);
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .step:first-child { border-radius: 8px 0 0 8px; }
+        .step:last-child { border-radius: 0 8px 8px 0; }
+
+        .step.active {
+            background: var(--accent);
+            color: white;
+            border-color: var(--accent-bright);
+        }
+
+        .step.done {
+            background: rgba(0, 217, 126, 0.1);
+            color: var(--success);
+            border-color: var(--success);
+        }
+
+        .step-num {
+            display: inline-flex;
+            width: 22px;
+            height: 22px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: var(--border);
+            font-size: 11px;
+            margin-right: 6px;
+        }
+
+        .step.active .step-num { background: rgba(255,255,255,0.2); }
+        .step.done .step-num { background: var(--success); color: var(--bg); }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 768px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .navbar { padding: 12px 16px; }
+            .container { padding: 16px; }
+            .steps { flex-direction: column; }
+            .step { border-radius: 0; }
+            .step:first-child { border-radius: 8px 8px 0 0; }
+            .step:last-child { border-radius: 0 0 8px 8px; }
+        }
+
+        /* scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        /* Toggle for JSON */
+        .toggle-btn {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            padding: 4px 12px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            float: right;
+        }
+        .toggle-btn:hover { border-color: var(--accent-bright); color: var(--text); }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <h1>ProposalForge</h1>
+    <div class="nav-tabs">
+        <button class="nav-tab active" onclick="showPage('upload')">Upload</button>
+        <button class="nav-tab" onclick="showPage('generate')">Generate</button>
+        <button class="nav-tab" onclick="showPage('templates')">Templates</button>
+    </div>
+</nav>
+
+<!-- UPLOAD PAGE -->
+<div id="page-upload" class="page active">
+    <div class="container">
+        <div class="steps">
+            <div class="step active" id="step1"><span class="step-num">1</span>Upload PDF</div>
+            <div class="step" id="step2"><span class="step-num">2</span>Add Metadata</div>
+            <div class="step" id="step3"><span class="step-num">3</span>Review Template</div>
+        </div>
+
+        <!-- Upload Card -->
+        <div class="card" id="upload-card">
+            <div class="card-title"><span class="icon">+</span> Upload Proposal Template</div>
+
+            <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                <div class="icon-large">&#128196;</div>
+                <p>Drop your PDF here or click to browse</p>
+                <p style="font-size:12px; margin-top:8px; opacity:0.5">Supports .pdf files</p>
+            </div>
+            <input type="file" id="file-input" accept=".pdf" hidden>
+
+            <div id="status-upload" class="status-bar"></div>
+        </div>
+
+        <!-- Metadata Card -->
+        <div class="card" id="metadata-card" style="display:none">
+            <div class="card-title"><span class="icon">T</span> Classify Template</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Domain</label>
+                    <select id="meta-domain">
+                        <option value="">Select domain</option>
+                        <option value="AI">AI / Machine Learning</option>
+                        <option value="Web Development">Web Development</option>
+                        <option value="Mobile">Mobile Development</option>
+                        <option value="Cloud">Cloud / DevOps</option>
+                        <option value="Data">Data Engineering</option>
+                        <option value="Cybersecurity">Cybersecurity</option>
+                        <option value="ERP">ERP / CRM</option>
+                        <option value="IoT">IoT</option>
+                        <option value="Blockchain">Blockchain</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Industry</label>
+                    <select id="meta-industry">
+                        <option value="">Select industry</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Finance">Finance / Banking</option>
+                        <option value="Retail">Retail / E-commerce</option>
+                        <option value="Education">Education</option>
+                        <option value="Manufacturing">Manufacturing</option>
+                        <option value="Real Estate">Real Estate</option>
+                        <option value="Logistics">Logistics</option>
+                        <option value="Government">Government</option>
+                        <option value="Media">Media / Entertainment</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Use Case</label>
+                    <input type="text" id="meta-usecase" placeholder="e.g. Chatbot, Dashboard, API Platform">
+                </div>
+                <div class="form-group">
+                    <label>Client Size</label>
+                    <select id="meta-client-size">
+                        <option value="">Select</option>
+                        <option value="startup">Startup</option>
+                        <option value="sme">SME</option>
+                        <option value="enterprise">Enterprise</option>
+                        <option value="government">Government</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Region</label>
+                    <input type="text" id="meta-region" placeholder="e.g. US, India, EU">
+                </div>
+                <div class="form-group">
+                    <label>Complexity</label>
+                    <select id="meta-complexity">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group full-width">
+                    <label>Tags (comma separated)</label>
+                    <input type="text" id="meta-tags" placeholder="e.g. chatbot, NLP, patient-support">
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" onclick="uploadFile()">Upload & Extract Template</button>
+            </div>
+        </div>
+
+        <!-- Preview Card -->
+        <div class="card" id="preview-card" style="display:none">
+            <div class="card-title">
+                <span class="icon">&#9776;</span> Extracted Template Structure
+                <button class="toggle-btn" onclick="toggleJSON()">Show JSON</button>
+            </div>
+            <div id="sections-preview"></div>
+            <div id="json-preview" class="json-viewer" style="display:none"></div>
+        </div>
+    </div>
+</div>
+
+<!-- GENERATE PAGE -->
+<div id="page-generate" class="page">
+    <div class="container">
+        <div class="steps">
+            <div class="step active" id="gen-step1"><span class="step-num">1</span>Select Template</div>
+            <div class="step" id="gen-step2"><span class="step-num">2</span>Enter Details</div>
+            <div class="step" id="gen-step3"><span class="step-num">3</span>Generated Proposal</div>
+        </div>
+
+        <!-- Template Select -->
+        <div class="card">
+            <div class="card-title"><span class="icon">&#9881;</span> Select Template & Enter Details</div>
+            <div class="form-grid">
+                <div class="form-group full-width">
+                    <label>Template</label>
+                    <select id="gen-template">
+                        <option value="">-- Load templates first --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Client Name</label>
+                    <input type="text" id="gen-client" placeholder="e.g. Apollo Hospitals">
+                </div>
+                <div class="form-group">
+                    <label>Your Company Name</label>
+                    <input type="text" id="gen-company" placeholder="e.g. TechNova Solutions">
+                </div>
+                <div class="form-group full-width">
+                    <label>Project Title</label>
+                    <input type="text" id="gen-project-title" placeholder="e.g. AI Chatbot for Patient Support">
+                </div>
+                <div class="form-group full-width">
+                    <label>Project Description</label>
+                    <textarea id="gen-description" rows="3" placeholder="Describe the project in detail..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Industry</label>
+                    <input type="text" id="gen-industry" placeholder="e.g. Healthcare">
+                </div>
+                <div class="form-group">
+                    <label>Timeline</label>
+                    <input type="text" id="gen-timeline" placeholder="e.g. 8 weeks">
+                </div>
+                <div class="form-group">
+                    <label>Budget Range</label>
+                    <input type="text" id="gen-budget" placeholder="e.g. $50,000 - $75,000">
+                </div>
+                <div class="form-group">
+                    <label>Special Requirements</label>
+                    <input type="text" id="gen-special" placeholder="e.g. HIPAA compliant, multilingual">
+                </div>
+            </div>
+            <div class="btn-group">
+                <button class="btn btn-primary" id="btn-generate" onclick="generateProposal()">
+                    Generate Proposal
+                </button>
+            </div>
+            <div id="status-generate" class="status-bar"></div>
+        </div>
+
+        <!-- Output Card -->
+        <div class="card" id="output-card" style="display:none">
+            <div class="card-title">
+                <span class="icon">&#10003;</span> Generated Proposal
+                <button class="toggle-btn" onclick="toggleOutputJSON()">Show JSON</button>
+            </div>
+            <div id="proposal-preview" class="proposal-output"></div>
+            <div id="proposal-json" class="json-viewer" style="display:none"></div>
+            <div class="btn-group" id="download-btns" style="display:none">
+                <a id="dl-pdf" class="btn btn-success" href="#" target="_blank">Download PDF</a>
+                <a id="dl-json" class="btn btn-secondary" href="#" target="_blank">Download JSON</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TEMPLATES PAGE -->
+<div id="page-templates" class="page">
+    <div class="container">
+        <div class="card">
+            <div class="card-title"><span class="icon">&#128218;</span> Stored Templates</div>
+            <div id="templates-list"><p style="color:var(--text-dim)">Loading...</p></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentTemplate = null;
+    let selectedFile = null;
+
+    // ---- Navigation ----
+    function showPage(name) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('page-' + name).classList.add('active');
+        event.target.classList.add('active');
+
+        if (name === 'templates') loadTemplates();
+        if (name === 'generate') loadTemplateOptions();
+    }
+
+    // ---- Status helpers ----
+    function showStatus(id, msg, type) {
+        const el = document.getElementById(id);
+        el.className = 'status-bar show ' + type;
+        el.innerHTML = (type === 'info' ? '<span class="spinner"></span> ' : '') + msg;
+    }
+
+    function hideStatus(id) {
+        document.getElementById(id).className = 'status-bar';
+    }
+
+    // ---- File handling ----
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+        if (!file.name.toLowerCase().endsWith('.pdf')) {
+            showStatus('status-upload', 'Only PDF files are supported', 'error');
+            return;
+        }
+        selectedFile = file;
+        dropZone.innerHTML = `<div class="icon-large">&#128196;</div><p class="filename">${file.name}</p><p style="font-size:12px; margin-top:6px; color:var(--text-dim)">${(file.size/1024).toFixed(1)} KB — Click to change</p>`;
+
+        document.getElementById('metadata-card').style.display = 'block';
+        setStep('step1', 'done');
+        setStep('step2', 'active');
+    }
+
+    function setStep(id, state) {
+        const el = document.getElementById(id);
+        el.className = 'step ' + state;
+    }
+
+    // ---- Upload ----
+    async function uploadFile() {
+        if (!selectedFile) return;
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('domain', document.getElementById('meta-domain').value);
+        formData.append('industry', document.getElementById('meta-industry').value);
+        formData.append('use_case', document.getElementById('meta-usecase').value);
+        formData.append('client_size', document.getElementById('meta-client-size').value);
+        formData.append('region', document.getElementById('meta-region').value);
+        formData.append('complexity', document.getElementById('meta-complexity').value);
+        formData.append('tags', document.getElementById('meta-tags').value);
+
+        showStatus('status-upload', 'Uploading & extracting template structure...', 'info');
+
+        try {
+            const res = await fetch('/api/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+
+            if (data.success) {
+                currentTemplate = data.template;
+                showStatus('status-upload', `Template extracted: ${data.template_id} — ${data.template.structure.sections.length} sections found`, 'success');
+                setStep('step2', 'done');
+                setStep('step3', 'active');
+                renderTemplatePreview(data.template);
+                document.getElementById('preview-card').style.display = 'block';
+            } else {
+                showStatus('status-upload', 'Error: ' + (data.error || 'Upload failed'), 'error');
+            }
+        } catch (e) {
+            showStatus('status-upload', 'Network error: ' + e.message, 'error');
+        }
+    }
+
+    // ---- Render template preview ----
+    function renderTemplatePreview(template) {
+        const container = document.getElementById('sections-preview');
+        let html = '';
+
+        template.structure.sections.forEach((sec, i) => {
+            const body = sec.body.length > 200 ? sec.body.substring(0, 200) + '...' : sec.body;
+            html += `
+                <div class="section-preview">
+                    <h4>${i + 1}. ${sec.title}</h4>
+                    <div class="meta">
+                        <span>${sec.section_type}</span>
+                        <span>${sec.word_count} words</span>
+                        <span>Page ${sec.page}</span>
+                        ${sec.has_table ? '<span style="color:var(--warning)">Has Table</span>' : ''}
+                    </div>
+                    <p>${escapeHtml(body)}</p>
+                </div>`;
+        });
+
+        const tbp = template.structure.tables_by_page || {};
+        const tablePages = Object.keys(tbp);
+        if (tablePages.length > 0) {
+            let totalTables = 0;
+            tablePages.forEach(p => totalTables += tbp[p].length);
+            html += `<div class="section-preview"><h4>Tables Found: ${totalTables} (on pages ${tablePages.join(', ')})</h4>`;
+            tablePages.forEach(p => {
+                tbp[p].forEach((t, i) => {
+                    html += `<p>Page ${p}, Table ${i+1}: ${t.num_rows} rows x ${t.num_cols} cols</p>`;
+                });
+            });
+            html += `</div>`;
+        }
+
+        container.innerHTML = html;
+        document.getElementById('json-preview').textContent = JSON.stringify(template, null, 2);
+    }
+
+    function toggleJSON() {
+        const el = document.getElementById('json-preview');
+        const sp = document.getElementById('sections-preview');
+        if (el.style.display === 'none') {
+            el.style.display = 'block'; sp.style.display = 'none';
+        } else {
+            el.style.display = 'none'; sp.style.display = 'block';
+        }
+    }
+
+    // ---- Load templates into dropdown ----
+    async function loadTemplateOptions() {
+        try {
+            const res = await fetch('/api/templates');
+            const data = await res.json();
+            const sel = document.getElementById('gen-template');
+            sel.innerHTML = '<option value="">-- Select a template --</option>';
+            data.templates.forEach(t => {
+                sel.innerHTML += `<option value="${t.template_id}">${t.filename} — ${t.domain} / ${t.industry} (${t.total_sections} sections)</option>`;
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    // ---- Generate ----
+    async function generateProposal() {
+        const templateId = document.getElementById('gen-template').value;
+        if (!templateId) {
+            showStatus('status-generate', 'Please select a template', 'error');
+            return;
+        }
+
+        const userInput = {
+            client_name: document.getElementById('gen-client').value,
+            company_name: document.getElementById('gen-company').value,
+            project_title: document.getElementById('gen-project-title').value,
+            project_description: document.getElementById('gen-description').value,
+            industry: document.getElementById('gen-industry').value,
+            timeline: document.getElementById('gen-timeline').value,
+            budget: document.getElementById('gen-budget').value,
+            special_requirements: document.getElementById('gen-special').value
+        };
+
+        const btn = document.getElementById('btn-generate');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Generating...';
+        showStatus('status-generate', 'Sending to LLM — generating proposal sections...', 'info');
+
+        document.getElementById('gen-step1').className = 'step done';
+        document.getElementById('gen-step2').className = 'step active';
+
+        try {
+            const res = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ template_id: templateId, user_input: userInput })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                showStatus('status-generate', 'Proposal generated successfully!', 'success');
+                document.getElementById('gen-step2').className = 'step done';
+                document.getElementById('gen-step3').className = 'step active';
+
+                renderProposal(data.proposal);
+                document.getElementById('output-card').style.display = 'block';
+
+                document.getElementById('dl-pdf').href = data.pdf_url;
+                document.getElementById('dl-json').href = data.json_url;
+                document.getElementById('download-btns').style.display = 'flex';
+
+                document.getElementById('proposal-json').textContent = JSON.stringify(data.proposal, null, 2);
+            } else {
+                showStatus('status-generate', 'Error: ' + (data.error || 'Generation failed'), 'error');
+            }
+        } catch (e) {
+            showStatus('status-generate', 'Network error: ' + e.message, 'error');
+        }
+
+        btn.disabled = false;
+        btn.innerHTML = 'Generate Proposal';
+    }
+
+    function renderProposal(proposal) {
+        const container = document.getElementById('proposal-preview');
+        let html = `<h2>${escapeHtml(proposal.proposal_title || 'Proposal')}</h2>`;
+
+        (proposal.sections || []).forEach(sec => {
+            html += `<h3>${escapeHtml(sec.title)}</h3>`;
+
+            // Split body into paragraphs
+            const paras = (sec.body || '').split('\n').filter(p => p.trim());
+            paras.forEach(p => {
+                if (p.trim().startsWith('- ') || p.trim().startsWith('• ')) {
+                    html += `<p>&bull; ${escapeHtml(p.trim().substring(2))}</p>`;
+                } else {
+                    html += `<p>${escapeHtml(p)}</p>`;
+                }
+            });
+
+            // Table
+            if (sec.table && sec.table.headers) {
+                html += '<table><thead><tr>';
+                sec.table.headers.forEach(h => html += `<th>${escapeHtml(h)}</th>`);
+                html += '</tr></thead><tbody>';
+                (sec.table.rows || []).forEach(row => {
+                    html += '<tr>';
+                    row.forEach(cell => html += `<td>${escapeHtml(cell)}</td>`);
+                    html += '</tr>';
+                });
+                html += '</tbody></table>';
+            }
+        });
+
+        container.innerHTML = html;
+    }
+
+    function toggleOutputJSON() {
+        const el = document.getElementById('proposal-json');
+        const pp = document.getElementById('proposal-preview');
+        if (el.style.display === 'none') {
+            el.style.display = 'block'; pp.style.display = 'none';
+        } else {
+            el.style.display = 'none'; pp.style.display = 'block';
+        }
+    }
+
+    // ---- Templates page ----
+    async function loadTemplates() {
+        const container = document.getElementById('templates-list');
+        try {
+            const res = await fetch('/api/templates');
+            const data = await res.json();
+
+            if (!data.templates.length) {
+                container.innerHTML = '<p style="color:var(--text-dim)">No templates yet. Upload a proposal first.</p>';
+                return;
+            }
+
+            let html = '';
+            data.templates.forEach(t => {
+                html += `
+                    <div class="section-preview">
+                        <h4>${escapeHtml(t.filename)}</h4>
+                        <div class="meta">
+                            <span>${t.domain || 'No domain'}</span>
+                            <span>${t.industry || 'No industry'}</span>
+                            <span>${t.use_case || 'No use case'}</span>
+                            <span>${t.total_sections} sections</span>
+                            <span>${t.total_pages} pages</span>
+                        </div>
+                        <p style="font-size:12px;color:var(--text-dim)">ID: ${t.template_id}</p>
+                    </div>`;
+            });
+            container.innerHTML = html;
+        } catch (e) {
+            container.innerHTML = `<p style="color:var(--error)">Error loading templates</p>`;
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+</script>
+
+</body>
+</html>

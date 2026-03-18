@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+uploads/
+outputs/
+templates_json/
+.env
